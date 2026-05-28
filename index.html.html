@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EditScore NG — Edits Match</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Barlow:wght@300;400;500;600&family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<!-- Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Paystack -->
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<style>
+:root{
+  --void:#050810;--void2:#080d1a;--panel:#0d1526;--panel2:#111d35;
+  --rim:#1a2a4a;--rim2:#22345a;
+  --neon:#00F5FF;--neon2:#00bfff;--neon-dim:rgba(0,245,255,.1);
+  --amber:#FFB800;--amber2:#ff9500;--amber-dim:rgba(255,184,0,.1);
+  --red:#FF3B5C;--green:#00FF88;--naira:#00c853;
+  --white:#F0F6FF;--muted:#6b82a8;
+  --fh:'Black Han Sans',sans-serif;
+  --fb:'Barlow',sans-serif;
+  --fc:'Barlow Condensed',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--fb);background:var(--void);color:var(--white);overflow-x:hidden;min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);pointer-events:none;z-index:9998;}
+.grid-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(0,245,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,.03) 1px,transparent 1px);background-size:48px 48px;}
+.grid-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 50% at 50% 0%,rgba(0,245,255,.06) 0%,transparent 70%);}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:1000;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(5,8,16,.92);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,245,255,.08);}
+nav::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent);opacity:.2;}
+.nav-logo{display:flex;align-items:center;gap:9px;cursor:pointer;text-decoration:none;flex-shrink:0;}
+.nav-lm{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--neon),var(--neon2));display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:12px;color:var(--void);box-shadow:0 0 14px rgba(0,245,255,.4);}
+.nav-wm{font-family:var(--fh);font-size:18px;color:var(--white);letter-spacing:1px;}
+.nav-wm em{font-style:normal;color:var(--neon);}
+.nav-right{display:flex;align-items:center;gap:8px;}
+.nav-user{display:flex;align-items:center;gap:8px;}
+.nav-avatar{width:32px;height:32px;border-radius:50%;background:var(--neon-dim);border:1px solid rgba(0,245,255,.3);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:13px;color:var(--neon);}
+.nav-username{font-family:var(--fc);font-size:12px;font-weight:600;letter-spacing:1px;color:var(--white);}
+.btn-sm{padding:7px 16px;border-radius:5px;font-family:var(--fc);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-neon{border:1px solid var(--neon);background:var(--neon-dim);color:var(--neon);}
+.btn-neon:hover{background:var(--neon);color:var(--void);}
+.btn-amber{border:1px solid var(--amber);background:var(--amber-dim);color:var(--amber);}
+.btn-amber:hover{background:var(--amber);color:var(--void);}
+.btn-ghost{border:1px solid var(--rim2);background:transparent;color:var(--muted);}
+.btn-ghost:hover{border-color:var(--neon);color:var(--neon);}
+.hamburger{display:flex;flex-direction:column;gap:5px;cursor:pointer;background:transparent;border:none;padding:4px;}
+.hbar{width:22px;height:2px;background:var(--muted);border-radius:2px;transition:all .3s;}
+.hamburger.open .hbar:nth-child(1){transform:rotate(45deg) translate(5px,5px);background:var(--neon);}
+.hamburger.open .hbar:nth-child(2){opacity:0;}
+.hamburger.open .hbar:nth-child(3){transform:rotate(-45deg) translate(5px,-5px);background:var(--neon);}
+.mob-menu{position:fixed;top:64px;left:0;right:0;z-index:999;background:rgba(8,13,26,.97);border-bottom:1px solid rgba(0,245,255,.08);padding:12px;display:none;flex-direction:column;gap:6px;backdrop-filter:blur(20px);}
+.mob-menu.open{display:flex;}
+.mob-menu a{font-family:var(--fc);font-size:13px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:11px 14px;border-radius:5px;cursor:pointer;transition:all .2s;}
+.mob-menu a:hover{color:var(--neon);background:var(--neon-dim);}
+
+/* PAGES */
+.page{display:none;min-height:100vh;position:relative;z-index:2;}
+.page.active{display:block;}
+
+/* SHARED */
+.wrap{max-width:1100px;margin:0 auto;padding:0 28px;}
+.eyebrow{font-family:var(--fc);font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--neon);margin-bottom:8px;}
+.eyebrow.a{color:var(--amber);}
+.pg-head{padding:92px 28px 40px;background:linear-gradient(180deg,var(--void2) 0%,var(--void) 100%);border-bottom:1px solid var(--rim);}
+.pg-head-inner{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;flex-wrap:wrap;gap:14px;}
+.pg-head h1{font-family:var(--fh);font-size:clamp(32px,5vw,58px);color:var(--white);}
+.pg-head h1 span{color:var(--neon);}
+.tab-strip{display:flex;gap:0;background:var(--panel);border:1px solid var(--rim);border-radius:7px;padding:3px;width:fit-content;margin-bottom:24px;margin-left:auto;margin-right:auto;}
+.tab-btn{padding:7px 16px;border-radius:4px;border:none;background:transparent;color:var(--muted);font-family:var(--fc);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.tab-btn.active{background:var(--neon);color:var(--void);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;background:var(--panel);border:1px solid var(--neon);border-radius:8px;padding:12px 20px;font-family:var(--fc);font-size:11px;letter-spacing:.8px;color:var(--white);box-shadow:0 0 24px rgba(0,245,255,.2);transition:all .3s;transform:translateY(80px);opacity:0;max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.err{border-color:var(--red);box-shadow:0 0 24px rgba(255,59,92,.2);}
+.toast.ok{border-color:var(--green);box-shadow:0 0 24px rgba(0,255,136,.2);}
+
+/* MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(5,8,16,.9);backdrop-filter:blur(12px);z-index:3000;display:none;align-items:center;justify-content:center;padding:16px;overflow-y:auto;}
+.modal-ov.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:28px;width:100%;max-width:500px;box-shadow:0 0 60px rgba(0,245,255,.08);margin:auto;}
+.modal h3{font-family:var(--fh);font-size:20px;color:var(--white);margin-bottom:18px;}
+.form-field{margin-bottom:12px;}
+.form-field label{display:block;font-family:var(--fc);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.form-field input,.form-field select,.form-field textarea{width:100%;padding:11px 14px;border-radius:7px;border:1px solid var(--rim2);background:var(--void2);color:var(--white);font-size:14px;font-family:var(--fb);transition:border .2s;outline:none;}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--neon);}
+.form-field select option{background:var(--panel);}
+.form-field textarea{resize:none;height:70px;}
+.modal-acts{display:flex;gap:10px;margin-top:18px;}
+.btn-cancel{flex:1;padding:11px;border-radius:6px;border:1px solid var(--rim2);background:transparent;color:var(--muted);font-family:var(--fc);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-cancel:hover{border-color:var(--neon);color:var(--neon);}
+.btn-go{flex:2;padding:11px;border-radius:6px;border:1px solid var(--neon);background:var(--neon-dim);color:var(--neon);font-family:var(--fc);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-go:hover{background:var(--neon);color:var(--void);}
+.btn-go.am{border-color:var(--amber);background:var(--amber-dim);color:var(--amber);}
+.btn-go.am:hover{background:var(--amber);color:var(--void);}
+.btn-go:disabled{opacity:.4;cursor:not-allowed;}
+
+/* AUTH PAGE */
+.auth-pg{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:80px 20px;}
+.auth-card{width:100%;max-width:400px;background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:36px;box-shadow:0 0 50px rgba(0,245,255,.07);}
+.auth-logo{display:flex;align-items:center;gap:9px;justify-content:center;margin-bottom:24px;}
+.auth-card h2{font-family:var(--fh);font-size:24px;color:var(--white);text-align:center;margin-bottom:4px;}
+.auth-sub{text-align:center;font-family:var(--fc);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:22px;}
+.auth-err{background:rgba(255,59,92,.1);border:1px solid rgba(255,59,92,.25);border-radius:5px;padding:9px 12px;margin-bottom:12px;font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--red);display:none;}
+.auth-ok{background:rgba(0,255,136,.07);border:1px solid rgba(0,255,136,.22);border-radius:5px;padding:9px 12px;margin-bottom:12px;font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--green);display:none;}
+.btn-auth{width:100%;padding:13px;border-radius:7px;border:1px solid var(--neon);background:var(--neon-dim);color:var(--neon);font-size:14px;font-weight:700;font-family:var(--fc);letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .25s;margin-top:6px;margin-bottom:14px;}
+.btn-auth:hover{background:var(--neon);color:var(--void);}
+.btn-auth:disabled{opacity:.4;cursor:not-allowed;}
+.divider{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--rim);}
+.divider span{font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted);}
+.auth-toggle{text-align:center;margin-top:16px;font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted);}
+.auth-toggle a{color:var(--neon);cursor:pointer;}
+
+/* MATCH CARDS */
+.match-con{padding:32px 0 72px;}
+.match-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;}
+.mc{background:var(--panel);border:1px solid var(--rim);border-radius:14px;padding:24px;position:relative;overflow:hidden;transition:all .3s;}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--neon),transparent);opacity:.2;}
+.mc:hover{border-color:rgba(0,245,255,.2);}
+.mc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:8px;}
+.mc-topic{font-family:var(--fc);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);}
+.mc-prize-wrap{text-align:right;}
+.mc-prize{font-family:var(--fh);font-size:18px;color:var(--naira);}
+.mc-entry{font-family:var(--fc);font-size:9px;letter-spacing:1px;color:var(--muted);}
+.mc-badges{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.badge{display:inline-flex;align-items:center;gap:4px;font-family:var(--fc);font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:3px 9px;border-radius:3px;}
+.badge.live{background:rgba(255,59,92,.12);border:1px solid rgba(255,59,92,.25);color:var(--red);}
+.badge.open{background:var(--neon-dim);border:1px solid rgba(0,245,255,.2);color:var(--neon);}
+.badge.voting{background:var(--amber-dim);border:1px solid rgba(255,184,0,.2);color:var(--amber);}
+.badge.completed{background:rgba(0,255,136,.08);border:1px solid rgba(0,255,136,.15);color:var(--green);}
+.live-dot{width:5px;height:5px;background:var(--red);border-radius:50%;animation:pdot 1s infinite;}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.3}}
+.matchup{display:grid;grid-template-columns:1fr 50px 1fr;gap:8px;align-items:center;margin-bottom:14px;}
+.mside{text-align:center;}
+.mav{width:54px;height:54px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:20px;border:2px solid transparent;transition:all .3s;}
+.mav.a{background:var(--neon-dim);border-color:rgba(0,245,255,.25);color:var(--neon);}
+.mav.b{background:var(--amber-dim);border-color:rgba(255,184,0,.25);color:var(--amber);}
+.mav.empty{background:var(--rim);border:2px dashed var(--rim2);color:var(--muted);font-size:24px;}
+.mav.winner{box-shadow:0 0 0 3px rgba(0,255,136,.4);border-color:var(--green);}
+.mname{font-family:var(--fh);font-size:12px;color:var(--white);margin-bottom:2px;}
+.mpct{font-family:var(--fh);font-size:20px;color:var(--neon);}
+.mpct.b{color:var(--amber);}
+.mvotes{font-family:var(--fc);font-size:9px;letter-spacing:1px;color:var(--muted);margin-bottom:8px;}
+.vs-circle{width:36px;height:36px;border-radius:50%;margin:0 auto;background:var(--rim);border:1px solid var(--rim2);display:flex;align-items:center;justify-content:center;font-family:var(--fh);font-size:11px;color:var(--muted);}
+.vote-bar{height:4px;background:var(--rim);border-radius:100px;overflow:hidden;display:flex;margin-bottom:12px;}
+.vba{background:var(--neon);height:100%;transition:width .5s;}
+.vbb{background:var(--amber);height:100%;flex:1;}
+.mc-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.mc-actions button{flex:1;min-width:80px;padding:8px;border-radius:5px;font-family:var(--fc);font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-vote-a{border:1px solid var(--neon);background:transparent;color:var(--neon);}
+.btn-vote-a:hover,.btn-vote-a.voted{background:var(--neon);color:var(--void);}
+.btn-vote-b{border:1px solid var(--amber);background:transparent;color:var(--amber);}
+.btn-vote-b:hover,.btn-vote-b.voted{background:var(--amber);color:var(--void);}
+.btn-join{border:1px solid var(--amber);background:var(--amber-dim);color:var(--amber);}
+.btn-join:hover{background:var(--amber);color:var(--void);}
+.btn-watch{border:1px solid var(--rim2);background:transparent;color:var(--muted);}
+.btn-watch:hover{border-color:var(--neon);color:var(--neon);}
+.btn-upload-edit{border:1px solid var(--neon);background:var(--neon-dim);color:var(--neon);}
+.btn-upload-edit:hover{background:var(--neon);color:var(--void);}
+
+/* COUNTDOWN */
+.countdown{font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted);margin-bottom:10px;text-align:center;}
+.countdown span{color:var(--amber);font-weight:700;}
+
+/* VIDEO VIEWER */
+.vid-viewer{background:var(--void2);border:1px solid var(--rim);border-radius:10px;overflow:hidden;margin-top:14px;}
+.vid-tabs{display:flex;border-bottom:1px solid var(--rim);}
+.vid-tab{flex:1;padding:9px;text-align:center;font-family:var(--fc);font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:all .2s;}
+.vid-tab.active.a{color:var(--neon);border-bottom:2px solid var(--neon);}
+.vid-tab.active.b{color:var(--amber);border-bottom:2px solid var(--amber);}
+.vid-content{padding:0;}
+.vid-player{width:100%;max-height:220px;object-fit:contain;background:#000;display:block;}
+.vid-placeholder{height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;}
+.vid-placeholder .vp-icon{font-size:40px;}
+.vid-placeholder p{font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted);}
+
+/* PRIZE CALC */
+.prize-calc{background:var(--void2);border:1px solid rgba(255,184,0,.2);border-radius:10px;padding:16px;margin-bottom:14px;}
+.prize-calc h4{font-family:var(--fh);font-size:14px;color:var(--amber);margin-bottom:12px;}
+.prize-opts{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px;}
+.prize-opt{padding:7px 14px;border-radius:5px;border:1px solid var(--rim2);background:transparent;color:var(--muted);font-family:var(--fc);font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;transition:all .2s;}
+.prize-opt:hover,.prize-opt.sel{border-color:var(--amber);background:var(--amber-dim);color:var(--amber);}
+.prize-breakdown{font-family:var(--fc);font-size:11px;letter-spacing:.5px;}
+.pb-row{display:flex;justify-content:space-between;padding:4px 0;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.03);}
+.pb-row:last-child{border-bottom:none;}
+.pb-row.entry{color:var(--neon);font-weight:700;font-size:12px;}
+.pb-row.winner-row{color:var(--naira);font-weight:700;font-size:13px;}
+
+/* UPLOAD PROGRESS */
+.upload-progress{margin-top:12px;display:none;}
+.upload-progress.show{display:block;}
+.up-bar-wrap{height:6px;background:var(--rim);border-radius:100px;overflow:hidden;margin:8px 0;}
+.up-bar-fill{height:100%;background:linear-gradient(90deg,var(--neon),var(--amber));border-radius:100px;width:0%;transition:width .2s;}
+.up-label{font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted);}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:60px 20px;}
+.empty-state .ei{font-size:56px;margin-bottom:16px;}
+.empty-state h3{font-family:var(--fh);font-size:22px;color:var(--white);margin-bottom:8px;}
+.empty-state p{font-family:var(--fc);font-size:12px;letter-spacing:1px;color:var(--muted);}
+
+/* WINNER BANNER */
+.winner-banner{background:linear-gradient(135deg,rgba(0,255,136,.1),rgba(0,245,255,.05));border:1px solid rgba(0,255,136,.25);border-radius:8px;padding:12px 16px;margin-bottom:12px;text-align:center;}
+.winner-banner .wt{font-family:var(--fh);font-size:14px;color:var(--green);}
+.winner-banner .ws{font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted);margin-top:2px;}
+
+/* FOOTER */
+footer{background:var(--void2);border-top:1px solid var(--rim);padding:32px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;position:relative;z-index:2;}
+.f-logo{font-family:var(--fh);font-size:16px;color:var(--white);}
+.f-logo span{color:var(--neon);}
+
+/* SIDE RULES PANEL */
+.side-overlay{position:fixed;inset:0;background:rgba(5,8,16,.7);backdrop-filter:blur(6px);z-index:998;display:none;}
+.side-overlay.open{display:block;}
+.side-panel{position:fixed;top:0;right:-320px;width:300px;height:100vh;background:var(--void2);border-left:1px solid var(--rim);z-index:999;transition:right .3s ease;overflow-y:auto;display:flex;flex-direction:column;}
+.side-panel.open{right:0;}
+.side-ph{padding:18px 20px;border-bottom:1px solid var(--rim);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.side-ph .sp-logo{font-family:var(--fh);font-size:15px;color:var(--white);letter-spacing:1px;}
+.side-ph .sp-logo em{font-style:normal;color:var(--neon);}
+.side-close{background:transparent;border:1px solid var(--rim2);color:var(--muted);width:30px;height:30px;border-radius:5px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.side-close:hover{border-color:var(--neon);color:var(--neon);}
+.side-nav{padding:12px 0;border-bottom:1px solid var(--rim);}
+.side-nav-lbl{font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:8px 20px 4px;}
+.side-nav-link{display:flex;align-items:center;gap:10px;padding:10px 20px;font-family:var(--fc);font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--muted);cursor:pointer;transition:all .2s;}
+.side-nav-link:hover{color:var(--neon);background:rgba(0,245,255,.05);}
+.side-nav-link .si{font-size:14px;}
+.side-rules{padding:16px 20px;flex:1;}
+.side-rules-title{font-family:var(--fh);font-size:14px;color:var(--white);margin-bottom:14px;display:flex;align-items:center;gap:7px;}
+.rule-item{background:var(--panel);border:1px solid var(--rim);border-radius:9px;padding:12px;margin-bottom:9px;display:flex;align-items:flex-start;gap:9px;}
+.rule-icon{font-size:16px;flex-shrink:0;margin-top:2px;}
+.rule-title{font-family:var(--fh);font-size:12px;margin-bottom:3px;}
+.rule-title.warn{color:var(--red);}
+.rule-title.good{color:var(--green);}
+.rule-title.info{color:var(--neon);}
+.rule-title.amb{color:var(--amber);}
+.rule-text{font-family:var(--fc);font-size:10px;letter-spacing:.4px;color:var(--muted);line-height:1.6;}
+
+/* TAG INPUT */
+.tag-wrap{position:relative;}
+.tag-prefix{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:var(--fc);font-size:14px;color:var(--neon);font-weight:700;pointer-events:none;}
+.tag-inp{padding-left:26px !important;}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .nav-username{display:none;}
+  .nav-right .btn-sm:not(.hamburger){display:none;}
+  #navLoginBtn{display:none !important;}
+  .hamburger{display:flex;}
+  .match-grid{grid-template-columns:1fr;}
+  .matchup{grid-template-columns:1fr 40px 1fr;}
+  .mav{width:46px;height:46px;font-size:16px;}
+  .pg-head{padding:80px 16px 32px;}
+  .pg-head-inner{flex-direction:column;align-items:center;}
+  .wrap{padding:0 16px;}
+  .prize-opts{gap:5px;}
+}
+@media(max-width:480px){
+  .match-grid{grid-template-columns:1fr;}
+  .mc-actions{flex-direction:column;}
+  .mc-actions button{width:100%;}
+}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- SIDE OVERLAY -->
+<div class="side-overlay" id="sideOverlay" onclick="closeSide()"></div>
+
+<!-- SIDE PANEL -->
+<div class="side-panel" id="sidePanel">
+  <div class="side-ph">
+    <span class="sp-logo">EDIT<em>SCORE</em></span>
+    <button class="side-close" onclick="closeSide()">✕</button>
+  </div>
+  <div class="side-nav">
+    <div class="side-nav-lbl">Menu</div>
+    <div class="side-nav-link" onclick="showPage('match');closeSide()"><span class="si">⚔️</span> Matches</div>
+    <div class="side-nav-link" id="sideAuthLink" onclick="showPage('auth');closeSide()"><span class="si">🔐</span> Login / Sign Up</div>
+    <div class="side-nav-link" id="sideLogoutLink" style="display:none" onclick="signOut();closeSide()"><span class="si">🚪</span> Logout</div>
+    <div style="padding:12px 20px;display:none" id="sideUserInfo">
+      <div style="background:var(--panel);border:1px solid var(--rim);border-radius:8px;padding:12px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+          <div class="nav-avatar" id="sideAvatar" style="width:36px;height:36px;font-size:14px">U</div>
+          <div>
+            <div style="font-family:var(--fh);font-size:13px;color:var(--white)" id="sideUsername">—</div>
+            <div style="font-family:var(--fc);font-size:9px;letter-spacing:1px;color:var(--muted)">Logged in</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="side-rules">
+    <div class="side-rules-title">📋 Match Rules & Policies</div>
+    <div class="rule-item">
+      <div class="rule-icon">🚫</div>
+      <div>
+        <div class="rule-title warn">No Reposting</div>
+        <div class="rule-text">Upload only your own original edit. Reposting another editor's work = immediate disqualification and permanent ban. All uploads are verified.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">🏷️</div>
+      <div>
+        <div class="rule-title good">Add Your Tag</div>
+        <div class="rule-text">Your @username watermark must be visible in your edit. This proves ownership. No visible tag = automatically disqualified.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">🎯</div>
+      <div>
+        <div class="rule-title info">Topic Must Match</div>
+        <div class="rule-text">Your edit must match the topic selected. Off-topic edits are removed and entry fee is forfeited — no refunds.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">🗳️</div>
+      <div>
+        <div class="rule-title amb">Fair Voting Only</div>
+        <div class="rule-text">One vote per user per match. Vote manipulation or fake accounts = match cancellation and permanent ban.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">⏰</div>
+      <div>
+        <div class="rule-title warn">Upload Deadline</div>
+        <div class="rule-text">Both players must upload within 12hrs of match starting. Failure forfeits your entry fee — match goes to opponent automatically.</div>
+      </div>
+    </div>
+    <div class="rule-item">
+      <div class="rule-icon">💰</div>
+      <div>
+        <div class="rule-title good">Payouts</div>
+        <div class="rule-text">Winners paid via bank transfer within 24hrs. Ensure your bank details are correct. We confirm via WhatsApp before sending.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="index.html">
+    <img src="data:image/png;base64," alt="EditsMatch NG" style="height:44px;width:auto;object-fit:contain;filter:drop-shadow(0 0 14px rgba(200,0,255,.5));">
+  </a>
+  <div class="nav-right">
+    <div class="nav-user" id="navUser" style="display:none">
+      <div class="nav-avatar" id="navAvatar">U</div>
+      <span class="nav-username" id="navUsername">User</span>
+      <button class="btn-sm btn-ghost" onclick="signOut()">Logout</button>
+    </div>
+    <button class="hamburger" id="hbg" onclick="openSide()"><div class="hbar"></div><div class="hbar"></div><div class="hbar"></div></button>
+  </div>
+</nav>
+
+<!-- SIDE PANEL handles mobile menu -->
+
+<!-- ══ AUTH ══ -->
+<div id="page-auth" class="page">
+  <div class="auth-pg">
+    <div class="auth-card">
+      <div class="auth-logo"><img src="data:image/png;base64," alt="EditsMatch NG" style="height:48px;width:auto;object-fit:contain;filter:drop-shadow(0 0 14px rgba(200,0,255,.5));"></div>
+      <h2 id="authTitle">Welcome Back</h2>
+      <div class="auth-sub" id="authSub">Log in to enter matches</div>
+      <div class="tab-strip" style="width:100%;margin-bottom:18px">
+        <button class="tab-btn active" style="flex:1" onclick="setAuthMode('login',this)">Login</button>
+        <button class="tab-btn" style="flex:1" onclick="setAuthMode('signup',this)">Sign Up</button>
+      </div>
+      <div class="auth-err" id="authErr"></div>
+      <div class="auth-ok" id="authOk"></div>
+      <div id="sfld" style="display:none">
+        <div class="form-field"><label>Username</label><input id="aUsername" placeholder="@yourcoolname" maxlength="20"></div>
+        <div class="form-field"><label>WhatsApp Number</label><input id="aWhatsapp" placeholder="+234..." type="tel"></div>
+      </div>
+      <div class="form-field"><label>Email</label><input id="aEmail" type="email" placeholder="you@email.com"></div>
+      <div class="form-field"><label>Password</label><input id="aPass" type="password" placeholder="••••••••" minlength="6"></div>
+      <button class="btn-auth" id="authBtn" onclick="handleAuth()">Log In →</button>
+      <div class="auth-toggle" id="authToggle">No account? <a onclick="setAuthMode('signup',document.querySelectorAll('.tab-btn')[1])">Sign up free</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MATCH PAGE ══ -->
+<div id="page-match" class="page active">
+  <div class="pg-head">
+    <div class="pg-head-inner">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:10px;">
+      <span style="font-family:var(--fc);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--neon);text-shadow:0 0 10px rgba(0,245,255,.7)">EDIT</span>
+      <span style="width:7px;height:7px;border-radius:50%;background:var(--neon);display:inline-block;opacity:.7;box-shadow:0 0 6px rgba(0,245,255,.6);"></span>
+      <span style="font-family:var(--fc);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amber);text-shadow:0 0 10px rgba(255,184,0,.7)">BATTLE</span>
+      <span style="width:7px;height:7px;border-radius:50%;background:var(--amber);display:inline-block;opacity:.7;box-shadow:0 0 6px rgba(255,184,0,.6);"></span>
+      <span style="font-family:var(--fc);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--green);text-shadow:0 0 10px rgba(0,255,136,.7)">WIN</span>
+    </div>
+        <h1>Edits <span>Match</span></h1>
+      </div>
+      <button class="btn-sm btn-amber" id="createMatchBtn" onclick="openCreateMatch()" style="padding:12px 24px;font-size:13px">⚔️ Create Match</button>
+    </div>
+  </div>
+
+  <div class="wrap match-con">
+    <div class="tab-strip">
+      <button class="tab-btn active" onclick="filterMatches('all',this)">All</button>
+      <button class="tab-btn" onclick="filterMatches('open',this)">Open Slots</button>
+      <button class="tab-btn" onclick="filterMatches('live',this)">Live</button>
+      <button class="tab-btn" onclick="filterMatches('completed',this)">Completed</button>
+    </div>
+    <div class="match-grid" id="matchGrid">
+      <div class="empty-state"><div class="ei">⚔️</div><h3>Loading Matches...</h3><p>Fetching live matches from the arena</p></div>
+    </div>
+  </div>
+  <footer><div class="f-logo">EDIT<span>SCORE</span></div><div style="font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted)">© 2026 EditScore Nigeria</div></footer>
+</div>
+
+<!-- CREATE MATCH MODAL -->
+<div class="modal-ov" id="createModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" style="max-width:520px">
+    <h3>⚔️ Create a Match</h3>
+    <div class="prize-calc">
+      <h4>💰 Set Prize Pool (₦)</h4>
+      <div class="prize-opts">
+        <button class="prize-opt" onclick="selectPrize(2000,this)">₦2,000</button>
+        <button class="prize-opt" onclick="selectPrize(5000,this)">₦5,000</button>
+        <button class="prize-opt" onclick="selectPrize(10000,this)">₦10,000</button>
+        <button class="prize-opt" onclick="selectPrize('custom',this)">Custom</button>
+      </div>
+      <div id="customPrizeWrap" style="display:none;margin-bottom:10px">
+        <div class="form-field" style="margin:0"><label>Prize (₦500 – ₦10,000)</label>
+          <input type="number" id="customPrize" min="500" max="10000" placeholder="e.g. 3000" oninput="calcPrize(this.value)">
+        </div>
+      </div>
+      <div class="prize-breakdown" id="prizeBreakdown">
+        <div class="pb-row"><span>Prize Pool</span><span>—</span></div>
+        <div class="pb-row"><span>Platform Fee (5%)</span><span>—</span></div>
+        <div class="pb-row entry"><span>Your Entry Fee</span><span>—</span></div>
+        <div class="pb-row winner-row"><span>Winner Gets</span><span>—</span></div>
+      </div>
+    </div>
+    <div class="form-field"><label>Match Topic</label>
+      <select id="matchTopic">
+        <option value="">— Select topic —</option>
+        <optgroup label="🎬 Movies & Anime">
+          <option>Spider-Man Edit</option><option>Avatar Edit</option>
+          <option>Anime Edit</option><option>One Piece Edit</option>
+          <option>Demon Slayer AMV</option><option>Naruto Edit</option>
+          <option>Dragon Ball Edit</option><option>Squid Game Tribute</option>
+          <option>Black Panther Edit</option>
+        </optgroup>
+        <optgroup label="🇳🇬 Nigerian">
+          <option>Afrobeats Montage</option><option>Nollywood Tribute</option>
+          <option>Lagos City Edit</option><option>Super Eagles Highlights</option>
+          <option>Nigerian Fashion Edit</option>
+        </optgroup>
+        <optgroup label="💄 Lifestyle">
+          <option>GRWM (Get Ready With Me)</option><option>Day in My Life</option>
+          <option>Travel Montage</option><option>Food Edit</option>
+        </optgroup>
+        <optgroup label="✨ Creative">
+          <option>City Life Edit</option><option>Football Highlights</option>
+          <option>Fashion Editorial</option><option>Dark Cinematic</option>
+          <option>Speed Edit</option><option>Color Grade Showcase</option>
+          <option>VFX Showreel</option><option>Open Topic</option>
+        </optgroup>
+      </select>
+    </div>
+    <div class="form-field"><label>Your Edit Tag (must appear in your video)</label>
+      <div class="tag-wrap"><span class="tag-prefix">@</span><input class="tag-inp" id="matchTag" placeholder="yourusername"></div>
+      <div style="font-family:var(--fc);font-size:9px;letter-spacing:.8px;color:var(--muted);margin-top:4px">This @tag must be visible as a watermark in your uploaded edit</div>
+    </div>
+    <div class="form-field"><label>Your Bank Details (for payout)</label>
+      <input id="matchBank" placeholder="Bank · Account Number · Account Name">
+    </div>
+    <div class="form-field"><label>WhatsApp for Payout Confirmation</label>
+      <input id="matchWA" placeholder="+234...">
+    </div>
+    <div style="background:rgba(0,200,83,.05);border:1px solid rgba(0,200,83,.15);border-radius:7px;padding:12px;font-family:var(--fc);font-size:10px;letter-spacing:.5px;color:var(--muted);margin-bottom:14px;line-height:1.7">
+      📋 You pay entry fee → Opponent joins and pays → Both upload edits → Community votes 24hrs → Winner gets pot automatically declared · Payout via bank transfer within 24hrs
+    </div>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="document.getElementById('createModal').classList.remove('open')">Cancel</button>
+      <button class="btn-go am" id="createMatchPayBtn" onclick="createMatchAndPay()">Pay Entry Fee & Create →</button>
+    </div>
+  </div>
+</div>
+
+<!-- JOIN MATCH MODAL -->
+<div class="modal-ov" id="joinModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <h3 id="joinModalTitle">Join Match</h3>
+    <div id="joinMatchInfo" style="background:var(--void2);border:1px solid var(--rim);border-radius:8px;padding:14px;margin-bottom:14px;font-family:var(--fc);font-size:11px;letter-spacing:.8px;"></div>
+    <div class="form-field"><label>Your Bank Details (for payout)</label>
+      <input id="joinBank" placeholder="Bank · Account Number · Account Name">
+    </div>
+    <div class="form-field"><label>WhatsApp for Payout Confirmation</label>
+      <input id="joinWA" placeholder="+234...">
+    </div>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="document.getElementById('joinModal').classList.remove('open')">Cancel</button>
+      <button class="btn-go am" id="joinPayBtn" onclick="joinMatchAndPay()">Pay Entry Fee & Join →</button>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD EDIT MODAL -->
+<div class="modal-ov" id="uploadModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal">
+    <h3>🎬 Upload Your Edit</h3>
+    <div id="uploadMatchInfo" style="background:var(--void2);border:1px solid var(--rim);border-radius:8px;padding:12px;margin-bottom:14px;font-family:var(--fc);font-size:11px;letter-spacing:.8px;color:var(--muted)"></div>
+    <div style="background:rgba(255,184,0,.06);border:1px solid rgba(255,184,0,.18);border-radius:7px;padding:10px 14px;font-family:var(--fc);font-size:10px;letter-spacing:.5px;color:var(--amber);margin-bottom:12px;line-height:1.7">
+      🏷️ Make sure your @tag watermark is visible in your edit before uploading. Edits without your tag will be disqualified automatically.
+    </div>
+    <div style="border:1px dashed var(--rim2);border-radius:10px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .3s;margin-bottom:14px;"
+      id="uploadDrop"
+      onclick="document.getElementById('editFileInput').click()"
+      ondragover="event.preventDefault();this.style.borderColor='var(--neon)'"
+      ondragleave="this.style.borderColor='var(--rim2)'"
+      ondrop="handleEditDrop(event)">
+      <input type="file" id="editFileInput" accept="video/*" style="display:none" onchange="handleEditFile(this.files[0])">
+      <div style="font-size:36px;margin-bottom:10px">🎬</div>
+      <div style="font-family:var(--fh);font-size:16px;color:var(--white);margin-bottom:5px" id="uploadDropTitle">Drop your edit here</div>
+      <div style="font-family:var(--fc);font-size:11px;letter-spacing:.8px;color:var(--muted)">MP4, MOV, AVI · Max 500MB</div>
+    </div>
+    <div class="upload-progress" id="uploadProgressWrap">
+      <div class="up-label" id="uploadProgressLabel">Uploading to Cloudinary...</div>
+      <div class="up-bar-wrap"><div class="up-bar-fill" id="uploadProgressFill"></div></div>
+    </div>
+    <div class="modal-acts">
+      <button class="btn-cancel" onclick="document.getElementById('uploadModal').classList.remove('open')">Cancel</button>
+      <button class="btn-go" id="uploadSubmitBtn" onclick="submitEdit()" disabled>Upload & Submit →</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIDEO WATCH MODAL -->
+<div class="modal-ov" id="watchModal" onclick="if(event.target===this)closeWatchModal()">
+  <div class="modal" style="max-width:600px">
+    <h3 id="watchTitle">Watch Edits</h3>
+    <div style="display:flex;gap:0;border:1px solid var(--rim);border-radius:8px;overflow:hidden;margin-bottom:14px">
+      <button class="vid-tab active a" id="watchTabA" onclick="switchWatchTab('a')">Player A Edit</button>
+      <button class="vid-tab b" id="watchTabB" onclick="switchWatchTab('b')">Player B Edit</button>
+    </div>
+    <div id="watchVideoA">
+      <video id="videoPlayerA" class="vid-player" controls style="border-radius:8px;display:none"></video>
+      <div id="videoPlaceholderA" class="vid-placeholder"><div class="vp-icon">🎬</div><p>No edit uploaded yet</p></div>
+    </div>
+    <div id="watchVideoB" style="display:none">
+      <video id="videoPlayerB" class="vid-player" controls style="border-radius:8px;display:none"></video>
+      <div id="videoPlaceholderB" class="vid-placeholder"><div class="vp-icon">🎬</div><p>No edit uploaded yet</p></div>
+    </div>
+    <button class="btn-cancel" style="width:100%;margin-top:10px" onclick="closeWatchModal()">Close</button>
+  </div>
+</div>
+
+<script>
+// ══ CONFIG ══
+const SUPABASE_URL = 'https://fzdcvfwjkvwgbtmiihyt.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ6ZGN2Zndqa3Z3Z2J0bWlpaHl0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyNzE3ODAsImV4cCI6MjA5Mzg0Nzc4MH0._Q5-X59cmy3EK_z6YYznzwIK49FDN3CQGycUxz2ioEs';
+const CLOUDINARY_CLOUD = 'dkii2wbfx';
+const CLOUDINARY_PRESET = 'editscore_videos';
+const PAYSTACK_KEY = 'pk_live_37db1b30d5c14376fdaeac249209c7810a677364';
+const PLATFORM_FEE = 0.05; // 5%
+
+// Init Supabase
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ══ STATE ══
+let currentUser = null;
+let currentProfile = null;
+let allMatches = [];
+let selectedPrize = null;
+let currentJoinMatchId = null;
+let currentUploadMatchId = null;
+let editFileToUpload = null;
+
+// ══ ROUTING ══
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  closeMob();
+}
+function openSide(){document.getElementById('sidePanel').classList.add('open');document.getElementById('sideOverlay').classList.add('open');document.getElementById('hbg').classList.add('open');}
+function closeSide(){document.getElementById('sidePanel').classList.remove('open');document.getElementById('sideOverlay').classList.remove('open');document.getElementById('hbg').classList.remove('open');}
+function toggleMob(){openSide();}
+function closeMob(){closeSide();}
+
+// ══ TOAST ══
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast show ' + type;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+// ══ SUPABASE SETUP — Create tables if needed ══
+async function setupTables() {
+  // Create profiles table
+  await sb.rpc('create_tables_if_not_exist').catch(() => {});
+  // We'll use upsert and catch errors gracefully
+}
+
+// ══ AUTH ══
+let authMode = 'login';
+function setAuthMode(mode, btn) {
+  authMode = mode;
+  if (btn) { btn.closest('.tab-strip').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  document.getElementById('sfld').style.display = mode === 'signup' ? 'block' : 'none';
+  document.getElementById('authTitle').textContent = mode === 'login' ? 'Welcome Back' : 'Create Account';
+  document.getElementById('authSub').textContent = mode === 'login' ? 'Log in to enter matches' : 'Join EditScore Nigeria';
+  document.getElementById('authBtn').textContent = mode === 'login' ? 'Log In →' : 'Create Account →';
+  document.getElementById('authToggle').innerHTML = mode === 'login'
+    ? 'No account? <a onclick="setAuthMode(\'signup\',document.querySelectorAll(\'.tab-btn\')[1])">Sign up free</a>'
+    : 'Have an account? <a onclick="setAuthMode(\'login\',document.querySelectorAll(\'.tab-btn\')[0])">Log in</a>';
+  document.getElementById('authErr').style.display = 'none';
+  document.getElementById('authOk').style.display = 'none';
+}
+
+async function handleAuth() {
+  const email = document.getElementById('aEmail').value.trim();
+  const pass = document.getElementById('aPass').value;
+  const errEl = document.getElementById('authErr');
+  const okEl = document.getElementById('authOk');
+  errEl.style.display = 'none'; okEl.style.display = 'none';
+  if (!email || !pass) { errEl.textContent = 'Please fill in all fields.'; errEl.style.display = 'block'; return; }
+  if (pass.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; errEl.style.display = 'block'; return; }
+  const btn = document.getElementById('authBtn');
+  btn.textContent = 'Please wait...'; btn.disabled = true;
+
+  try {
+    if (authMode === 'signup') {
+      const username = document.getElementById('aUsername').value.trim();
+      const whatsapp = document.getElementById('aWhatsapp').value.trim();
+      if (!username) { errEl.textContent = 'Please enter a username.'; errEl.style.display = 'block'; btn.textContent = 'Create Account →'; btn.disabled = false; return; }
+      const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { username, whatsapp } } });
+      if (error) throw error;
+      // Save profile
+      if (data.user) {
+        await sb.from('profiles').upsert({ id: data.user.id, username, email, whatsapp, wallet: 0, wins: 0, losses: 0, created_at: new Date().toISOString() });
+      }
+      okEl.textContent = 'Account created! Check your email to verify, then log in.';
+      okEl.style.display = 'block';
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) throw error;
+      currentUser = data.user;
+      await loadProfile();
+      okEl.textContent = 'Logged in! Taking you to matches...';
+      okEl.style.display = 'block';
+      updateNavUser();
+      setTimeout(() => showPage('match'), 800);
+    }
+  } catch (err) {
+    errEl.textContent = err.message || 'Something went wrong. Try again.';
+    errEl.style.display = 'block';
+  }
+  btn.textContent = authMode === 'login' ? 'Log In →' : 'Create Account →';
+  btn.disabled = false;
+}
+
+async function loadProfile() {
+  if (!currentUser) return;
+  const { data } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+  currentProfile = data;
+}
+
+async function signOut() {
+  await sb.auth.signOut();
+  currentUser = null; currentProfile = null;
+  updateNavUser();
+  showPage('match');
+  toast('Logged out successfully');
+}
+
+function updateNavUser() {
+  const navUser = document.getElementById('navUser');
+  const navLoginBtn = document.getElementById('navLoginBtn');
+  const sideAuthLink = document.getElementById('sideAuthLink');
+  const sideLogoutLink = document.getElementById('sideLogoutLink');
+  const sideUserInfo = document.getElementById('sideUserInfo');
+  if (currentUser) {
+    const username = currentUser.user_metadata?.username || currentProfile?.username || currentUser.email.split('@')[0];
+    document.getElementById('navAvatar').textContent = username[0].toUpperCase();
+    document.getElementById('navUsername').textContent = username;
+    if(document.getElementById('sideAvatar')) document.getElementById('sideAvatar').textContent = username[0].toUpperCase();
+    if(document.getElementById('sideUsername')) document.getElementById('sideUsername').textContent = '@' + username;
+    navUser.style.display = 'flex';
+    if(navLoginBtn) navLoginBtn.style.display = 'none';
+    if(sideAuthLink) sideAuthLink.style.display = 'none';
+    if(sideLogoutLink) sideLogoutLink.style.display = 'flex';
+    if(sideUserInfo) sideUserInfo.style.display = 'block';
+  } else {
+    navUser.style.display = 'none';
+    if(navLoginBtn) navLoginBtn.style.display = 'none'; // always hidden from nav now
+    if(sideAuthLink) sideAuthLink.style.display = 'flex';
+    if(sideLogoutLink) sideLogoutLink.style.display = 'none';
+    if(sideUserInfo) sideUserInfo.style.display = 'none';
+  }
+}
+
+// ══ PRIZE CALCULATOR ══
+function selectPrize(val, btn) {
+  document.querySelectorAll('.prize-opt').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  document.getElementById('customPrizeWrap').style.display = val === 'custom' ? 'block' : 'none';
+  if (val !== 'custom') { selectedPrize = val; calcPrize(val); }
+  else { selectedPrize = null; resetPrizeCalc(); }
+}
+function calcPrize(val) {
+  val = parseInt(val) || 0;
+  if (val < 500 || val > 10000) { resetPrizeCalc(); return; }
+  selectedPrize = val;
+  const fee = Math.round(val * PLATFORM_FEE);
+  const winner = val - fee;
+  const entry = Math.ceil(val / 2);
+  document.getElementById('prizeBreakdown').innerHTML = `
+    <div class="pb-row"><span>Prize Pool</span><span>₦${val.toLocaleString()}</span></div>
+    <div class="pb-row"><span>Platform Fee (5%)</span><span>₦${fee.toLocaleString()}</span></div>
+    <div class="pb-row entry"><span>Your Entry Fee</span><span>₦${entry.toLocaleString()}</span></div>
+    <div class="pb-row winner-row"><span>Winner Gets</span><span>₦${winner.toLocaleString()}</span></div>`;
+}
+function resetPrizeCalc() {
+  selectedPrize = null;
+  document.getElementById('prizeBreakdown').innerHTML = `
+    <div class="pb-row"><span>Prize Pool</span><span>—</span></div>
+    <div class="pb-row"><span>Platform Fee (5%)</span><span>—</span></div>
+    <div class="pb-row entry"><span>Your Entry Fee</span><span>—</span></div>
+    <div class="pb-row winner-row"><span>Winner Gets</span><span>—</span></div>`;
+}
+
+// ══ CREATE MATCH ══
+function openCreateMatch() {
+  if (!currentUser) { toast('Please log in first to create a match', 'err'); showPage('auth'); return; }
+  document.getElementById('createModal').classList.add('open');
+}
+
+async function createMatchAndPay() {
+  if (!currentUser) { toast('Please log in first', 'err'); return; }
+  if (!selectedPrize) { toast('Please select a prize amount', 'err'); return; }
+  const topic = document.getElementById('matchTopic').value;
+  if (!topic) { toast('Please select a match topic', 'err'); return; }
+  const tag = document.getElementById('matchTag').value.trim();
+  if (!tag) { toast('Please enter your edit tag', 'err'); return; }
+  const bank = document.getElementById('matchBank').value.trim();
+  const wa = document.getElementById('matchWA').value.trim();
+  if (!bank || !wa) { toast('Please fill in your bank details and WhatsApp', 'err'); return; }
+
+  const entry = Math.ceil(selectedPrize / 2);
+  const btn = document.getElementById('createMatchPayBtn');
+  btn.disabled = true; btn.textContent = 'Opening payment...';
+
+  // Paystack payment
+  const handler = PaystackPop.setup({
+    key: PAYSTACK_KEY,
+    email: currentUser.email,
+    amount: entry * 100, // kobo
+    currency: 'NGN',
+    ref: 'ES_CREATE_' + Date.now(),
+    metadata: { type: 'create_match', prize: selectedPrize, topic, user_id: currentUser.id },
+    callback: async function(response) {
+      // Payment successful — create match in Supabase
+      try {
+        const username = currentUser.user_metadata?.username || currentProfile?.username || 'Player';
+        const { data, error } = await sb.from('matches').insert({
+          topic,
+          prize: selectedPrize,
+          entry_fee: entry,
+          platform_fee: Math.round(selectedPrize * PLATFORM_FEE),
+          winner_prize: selectedPrize - Math.round(selectedPrize * PLATFORM_FEE),
+          player_a_id: currentUser.id,
+          player_a_name: username,
+          player_a_tag: tag,
+          player_a_bank: bank,
+          player_a_wa: wa,
+          player_a_paid: true,
+          player_a_paystack_ref: response.reference,
+          status: 'open',
+          created_at: new Date().toISOString(),
+          ends_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+        }).select().single();
+        if (error) throw error;
+        document.getElementById('createModal').classList.remove('open');
+        toast('✅ Match created! Waiting for an opponent to join.', 'ok');
+        loadMatches();
+        resetPrizeCalc();
+        document.querySelectorAll('.prize-opt').forEach(b => b.classList.remove('sel'));
+        document.getElementById('matchTopic').value = '';
+        document.getElementById('matchBank').value = '';
+        document.getElementById('matchWA').value = '';
+      } catch (err) {
+        toast('Payment received but match creation failed. Contact support.', 'err');
+        console.error(err);
+      }
+    },
+    onClose: function() { toast('Payment cancelled'); }
+  });
+  handler.openIframe();
+  btn.disabled = false;
+  btn.textContent = 'Pay Entry Fee & Create →';
+}
+
+// ══ JOIN MATCH ══
+function openJoinModal(matchId) {
+  if (!currentUser) { toast('Please log in first to join a match', 'err'); showPage('auth'); return; }
+  const match = allMatches.find(m => m.id === matchId);
+  if (!match) return;
+  if (match.player_a_id === currentUser.id) { toast('You cannot join your own match!', 'err'); return; }
+  currentJoinMatchId = matchId;
+  const entry = match.entry_fee;
+  document.getElementById('joinModalTitle').textContent = `Join: ${match.topic}`;
+  document.getElementById('joinMatchInfo').innerHTML = `
+    <div style="color:var(--white);font-weight:600;margin-bottom:6px">${match.topic}</div>
+    <div>Prize Pool: <span style="color:var(--naira)">₦${match.prize.toLocaleString()}</span></div>
+    <div>Your Entry Fee: <span style="color:var(--neon)">₦${entry.toLocaleString()}</span></div>
+    <div>Winner Gets: <span style="color:var(--green)">₦${match.winner_prize.toLocaleString()}</span></div>
+    <div style="margin-top:6px">vs <span style="color:var(--neon)">${match.player_a_name}</span></div>`;
+  document.getElementById('joinModal').classList.add('open');
+}
+
+async function joinMatchAndPay() {
+  if (!currentUser || !currentJoinMatchId) return;
+  const match = allMatches.find(m => m.id === currentJoinMatchId);
+  if (!match) return;
+  const bank = document.getElementById('joinBank').value.trim();
+  const wa = document.getElementById('joinWA').value.trim();
+  if (!bank || !wa) { toast('Please fill in your bank details and WhatsApp', 'err'); return; }
+
+  const btn = document.getElementById('joinPayBtn');
+  btn.disabled = true; btn.textContent = 'Opening payment...';
+
+  const handler = PaystackPop.setup({
+    key: PAYSTACK_KEY,
+    email: currentUser.email,
+    amount: match.entry_fee * 100,
+    currency: 'NGN',
+    ref: 'ES_JOIN_' + Date.now(),
+    callback: async function(response) {
+      try {
+        const username = currentUser.user_metadata?.username || currentProfile?.username || 'Player';
+        const endsAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        const { error } = await sb.from('matches').update({
+          player_b_id: currentUser.id,
+          player_b_name: username,
+          player_b_bank: bank,
+          player_b_wa: wa,
+          player_b_paid: true,
+          player_b_paystack_ref: response.reference,
+          status: 'live',
+          ends_at: endsAt
+        }).eq('id', currentJoinMatchId);
+        if (error) throw error;
+        document.getElementById('joinModal').classList.remove('open');
+        toast('✅ You joined the match! Now upload your edit.', 'ok');
+        loadMatches();
+        setTimeout(() => openUploadModal(currentJoinMatchId), 1500);
+      } catch (err) {
+        toast('Payment received but join failed. Contact support.', 'err');
+        console.error(err);
+      }
+    },
+    onClose: function() { toast('Payment cancelled'); }
+  });
+  handler.openIframe();
+  btn.disabled = false; btn.textContent = 'Pay Entry Fee & Join →';
+}
+
+// ══ UPLOAD EDIT ══
+function openUploadModal(matchId) {
+  if (!currentUser) { toast('Please log in first', 'err'); return; }
+  const match = allMatches.find(m => m.id === matchId);
+  if (!match) return;
+  const isPlayerA = match.player_a_id === currentUser.id;
+  const isPlayerB = match.player_b_id === currentUser.id;
+  if (!isPlayerA && !isPlayerB) { toast('You are not a player in this match', 'err'); return; }
+  currentUploadMatchId = matchId;
+  editFileToUpload = null;
+  document.getElementById('uploadDropTitle').textContent = 'Drop your edit here';
+  document.getElementById('uploadSubmitBtn').disabled = true;
+  document.getElementById('uploadProgressWrap').classList.remove('show');
+  document.getElementById('uploadProgressFill').style.width = '0%';
+  const myTag = isPlayerA ? (match.player_a_tag || '') : (match.player_b_tag || '');
+  document.getElementById('uploadMatchInfo').innerHTML = `Topic: <strong style="color:var(--neon)">${match.topic}</strong> · Your tag: <strong style="color:var(--amber)">@${myTag || 'yourusername'}</strong> — must be visible in your video`;
+  document.getElementById('uploadModal').classList.add('open');
+}
+
+function handleEditDrop(e) {
+  e.preventDefault();
+  document.getElementById('uploadDrop').style.borderColor = 'var(--rim2)';
+  handleEditFile(e.dataTransfer.files[0]);
+}
+function handleEditFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith('video/')) { toast('Please upload a video file', 'err'); return; }
+  if (file.size > 500 * 1024 * 1024) { toast('File too large. Max 500MB', 'err'); return; }
+  editFileToUpload = file;
+  document.getElementById('uploadDropTitle').textContent = `${file.name} (${(file.size/1024/1024).toFixed(1)}MB)`;
+  document.getElementById('uploadSubmitBtn').disabled = false;
+}
+
+async function submitEdit() {
+  if (!editFileToUpload || !currentUploadMatchId || !currentUser) return;
+  const match = allMatches.find(m => m.id === currentUploadMatchId);
+  if (!match) return;
+  const isPlayerA = match.player_a_id === currentUser.id;
+
+  const btn = document.getElementById('uploadSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Uploading...';
+
+  const progWrap = document.getElementById('uploadProgressWrap');
+  const progFill = document.getElementById('uploadProgressFill');
+  const progLabel = document.getElementById('uploadProgressLabel');
+  progWrap.classList.add('show');
+
+  try {
+    // Upload to Cloudinary
+    const formData = new FormData();
+    formData.append('file', editFileToUpload);
+    formData.append('upload_preset', CLOUDINARY_PRESET);
+    formData.append('folder', `editscore/matches/${currentUploadMatchId}`);
+    formData.append('resource_type', 'video');
+
+    // Simulate progress
+    let fakeProgress = 0;
+    const fakeTimer = setInterval(() => {
+      fakeProgress = Math.min(fakeProgress + Math.random() * 8 + 2, 88);
+      progFill.style.width = fakeProgress + '%';
+      progLabel.textContent = `Uploading... ${Math.floor(fakeProgress)}%`;
+    }, 300);
+
+    const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD}/video/upload`, {
+      method: 'POST', body: formData
+    });
+    clearInterval(fakeTimer);
+    const uploadData = await uploadRes.json();
+    if (!uploadData.secure_url) throw new Error('Upload failed');
+
+    progFill.style.width = '100%';
+    progLabel.textContent = 'Upload complete! ✓';
+
+    // Save video URL to match
+    const field = isPlayerA ? 'player_a_video' : 'player_b_video';
+    const { error } = await sb.from('matches').update({ [field]: uploadData.secure_url }).eq('id', currentUploadMatchId);
+    if (error) throw error;
+
+    setTimeout(() => {
+      document.getElementById('uploadModal').classList.remove('open');
+      toast('✅ Edit uploaded! Voting is now live for 24 hours.', 'ok');
+      loadMatches();
+    }, 800);
+  } catch (err) {
+    progLabel.textContent = 'Upload failed. Try again.';
+    toast('Upload failed: ' + err.message, 'err');
+    btn.disabled = false; btn.textContent = 'Upload & Submit →';
+  }
+}
+
+// ══ VOTING ══
+async function castVote(matchId, side) {
+  if (!currentUser) { toast('Please log in to vote', 'err'); showPage('auth'); return; }
+  const match = allMatches.find(m => m.id === matchId);
+  if (!match) return;
+  if (match.player_a_id === currentUser.id || match.player_b_id === currentUser.id) {
+    toast('You cannot vote in your own match', 'err'); return;
+  }
+  // Check if already voted
+  const { data: existingVote } = await sb.from('votes').select('id').eq('match_id', matchId).eq('voter_id', currentUser.id).single();
+  if (existingVote) { toast('You already voted in this match', 'err'); return; }
+
+  // Save vote
+  const { error } = await sb.from('votes').insert({ match_id: matchId, voter_id: currentUser.id, voted_for: side, created_at: new Date().toISOString() });
+  if (error) { toast('Vote failed. Try again.', 'err'); return; }
+
+  // Update vote counts
+  const field = side === 'a' ? 'votes_a' : 'votes_b';
+  const current = side === 'a' ? (match.votes_a || 0) : (match.votes_b || 0);
+  await sb.from('matches').update({ [field]: current + 1 }).eq('id', matchId);
+
+  toast('✅ Vote cast!', 'ok');
+  loadMatches();
+}
+
+// ══ AUTO DECLARE WINNER ══
+async function checkAndDeclareWinners() {
+  const now = new Date().toISOString();
+  // Get all live matches that have ended
+  const { data: endedMatches } = await sb.from('matches')
+    .select('*')
+    .eq('status', 'voting_ended')
+    .is('winner_id', null);
+
+  if (!endedMatches || endedMatches.length === 0) return;
+
+  for (const match of endedMatches) {
+    const votesA = match.votes_a || 0;
+    const votesB = match.votes_b || 0;
+    if (votesA === 0 && votesB === 0) continue; // No votes yet
+
+    const winnerId = votesA >= votesB ? match.player_a_id : match.player_b_id;
+    const winnerName = votesA >= votesB ? match.player_a_name : match.player_b_name;
+    const winnerBank = votesA >= votesB ? match.player_a_bank : match.player_b_bank;
+    const winnerWA = votesA >= votesB ? match.player_a_wa : match.player_b_wa;
+
+    await sb.from('matches').update({
+      winner_id: winnerId,
+      winner_name: winnerName,
+      winner_bank: winnerBank,
+      winner_wa: winnerWA,
+      status: 'completed'
+    }).eq('id', match.id);
+
+    // Update winner's wallet and wins
+    const { data: profile } = await sb.from('profiles').select('wallet,wins').eq('id', winnerId).single();
+    if (profile) {
+      await sb.from('profiles').update({
+        wallet: (profile.wallet || 0) + match.winner_prize,
+        wins: (profile.wins || 0) + 1
+      }).eq('id', winnerId);
+    }
+
+    // Notify via payout queue
+    await sb.from('payouts').insert({
+      match_id: match.id,
+      winner_id: winnerId,
+      winner_name: winnerName,
+      amount: match.winner_prize,
+      bank_details: winnerBank,
+      whatsapp: winnerWA,
+      status: 'pending',
+      created_at: new Date().toISOString()
+    }).catch(() => {});
+  }
+
+  // Also check live matches that have passed their end time
+  const { data: expiredMatches } = await sb.from('matches')
+    .select('*')
+    .eq('status', 'live')
+    .lt('ends_at', now);
+
+  if (expiredMatches && expiredMatches.length > 0) {
+    for (const match of expiredMatches) {
+      await sb.from('matches').update({ status: 'voting_ended' }).eq('id', match.id);
+    }
+  }
+}
+
+// ══ WATCH VIDEOS ══
+function openWatchModal(matchId) {
+  const match = allMatches.find(m => m.id === matchId);
+  if (!match) return;
+  document.getElementById('watchTitle').textContent = `Watch: ${match.topic}`;
+
+  // Player A video
+  const vidA = document.getElementById('videoPlayerA');
+  const phA = document.getElementById('videoPlaceholderA');
+  if (match.player_a_video) {
+    vidA.src = match.player_a_video; vidA.style.display = 'block'; phA.style.display = 'none';
+    document.getElementById('watchTabA').textContent = `${match.player_a_name}'s Edit`;
+  } else {
+    vidA.style.display = 'none'; phA.style.display = 'flex';
+    document.getElementById('watchTabA').textContent = `${match.player_a_name} — Not uploaded`;
+  }
+  // Player B video
+  const vidB = document.getElementById('videoPlayerB');
+  const phB = document.getElementById('videoPlaceholderB');
+  if (match.player_b_video) {
+    vidB.src = match.player_b_video; vidB.style.display = 'block'; phB.style.display = 'none';
+    document.getElementById('watchTabB').textContent = `${match.player_b_name}'s Edit`;
+  } else {
+    vidB.style.display = 'none'; phB.style.display = 'flex';
+    document.getElementById('watchTabB').textContent = match.player_b_name ? `${match.player_b_name} — Not uploaded` : 'No Opponent Yet';
+  }
+  switchWatchTab('a');
+  document.getElementById('watchModal').classList.add('open');
+}
+function switchWatchTab(tab) {
+  document.getElementById('watchVideoA').style.display = tab === 'a' ? 'block' : 'none';
+  document.getElementById('watchVideoB').style.display = tab === 'b' ? 'block' : 'none';
+  document.getElementById('watchTabA').className = 'vid-tab' + (tab === 'a' ? ' active a' : '');
+  document.getElementById('watchTabB').className = 'vid-tab' + (tab === 'b' ? ' active b' : '');
+  if (tab === 'b') document.getElementById('videoPlayerA').pause();
+  else document.getElementById('videoPlayerB').pause();
+}
+function closeWatchModal() {
+  document.getElementById('videoPlayerA').pause();
+  document.getElementById('videoPlayerB').pause();
+  document.getElementById('watchModal').classList.remove('open');
+}
+
+// ══ LOAD & RENDER MATCHES ══
+async function loadMatches() {
+  try {
+    const { data, error } = await sb.from('matches').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    allMatches = data || [];
+    renderMatches(allMatches);
+  } catch (err) {
+    // Show demo matches if Supabase tables not set up yet
+    renderDemoMatches();
+  }
+}
+
+function renderMatches(matches) {
+  const grid = document.getElementById('matchGrid');
+  if (!matches || matches.length === 0) {
+    grid.innerHTML = `<div class="empty-state"><div class="ei">⚔️</div><h3>No Matches Yet</h3><p>Be the first to create a match!</p></div>`;
+    return;
+  }
+  grid.innerHTML = matches.map(m => buildMatchCard(m)).join('');
+}
+
+function renderDemoMatches() {
+  const demo = [
+    { id: 'demo1', topic: 'Spider-Man Edit', prize: 5000, entry_fee: 2500, winner_prize: 4750, player_a_name: 'NXGHT_EDiTS', player_a_id: 'x', player_b_name: 'APEX.CUT', player_b_id: 'y', votes_a: 124, votes_b: 98, status: 'live', ends_at: new Date(Date.now() + 18 * 3600000).toISOString(), player_a_video: null, player_b_video: null },
+    { id: 'demo2', topic: 'Anime Edit', prize: 10000, entry_fee: 5000, winner_prize: 9500, player_a_name: 'FR4ME_G0D', player_a_id: 'a', player_b_name: null, player_b_id: null, votes_a: 0, votes_b: 0, status: 'open', ends_at: null, player_a_video: null, player_b_video: null },
+    { id: 'demo3', topic: 'GRWM', prize: 2000, entry_fee: 1000, winner_prize: 1900, player_a_name: 'CUT_QUEEN', player_a_id: 'b', player_b_name: 'VELOC1TY', player_b_id: 'c', votes_a: 342, votes_b: 410, status: 'completed', winner_name: 'VELOC1TY', ends_at: new Date(Date.now() - 3600000).toISOString(), player_a_video: null, player_b_video: null },
+  ];
+  allMatches = demo;
+  renderMatches(demo);
+}
+
+function buildMatchCard(m) {
+  const totVotes = (m.votes_a || 0) + (m.votes_b || 0);
+  const pA = totVotes > 0 ? Math.round((m.votes_a || 0) / totVotes * 100) : 50;
+  const pB = 100 - pA;
+  const isOwner = currentUser && (m.player_a_id === currentUser.id || m.player_b_id === currentUser.id);
+  const isPlayerA = currentUser && m.player_a_id === currentUser.id;
+  const isPlayerB = currentUser && m.player_b_id === currentUser.id;
+  const hasUploaded = (isPlayerA && m.player_a_video) || (isPlayerB && m.player_b_video);
+
+  // Countdown
+  let countdown = '';
+  if (m.ends_at && m.status === 'live') {
+    const diff = new Date(m.ends_at) - new Date();
+    if (diff > 0) {
+      const hrs = Math.floor(diff / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      countdown = `<div class="countdown">⏰ Ends in <span>${hrs}h ${mins}m</span></div>`;
+    }
+  }
+
+  // Winner banner
+  let winnerBanner = '';
+  if (m.status === 'completed' && m.winner_name) {
+    winnerBanner = `<div class="winner-banner"><div class="wt">🏆 Winner: ${m.winner_name}</div><div class="ws">₦${(m.winner_prize || 0).toLocaleString()} paid via bank transfer</div></div>`;
+  }
+
+  // Action buttons
+  let actions = '';
+  if (m.status === 'open' && !isOwner) {
+    actions = `<button class="mc-actions button btn-join" onclick="openJoinModal('${m.id}')">⚔️ Join · Pay ₦${(m.entry_fee||0).toLocaleString()}</button>`;
+  } else if ((m.status === 'live' || m.status === 'voting_ended') && !isOwner) {
+    actions = `
+      <button class="mc-actions button btn-vote-a" onclick="castVote('${m.id}','a')">Vote A</button>
+      <button class="mc-actions button btn-vote-b" onclick="castVote('${m.id}','b')">Vote B</button>
+      <button class="mc-actions button btn-watch" onclick="openWatchModal('${m.id}')">▶ Watch</button>`;
+  } else if (isOwner && m.status === 'live' && !hasUploaded) {
+    actions = `<button class="mc-actions button btn-upload-edit" onclick="openUploadModal('${m.id}')">🎬 Upload Your Edit</button>
+      <button class="mc-actions button btn-watch" onclick="openWatchModal('${m.id}')">▶ Watch</button>`;
+  } else if (isOwner && m.status === 'live' && hasUploaded) {
+    actions = `<button class="mc-actions button btn-watch" onclick="openWatchModal('${m.id}')">▶ Watch Edits</button>`;
+  } else if (m.status === 'completed') {
+    actions = `<button class="mc-actions button btn-watch" onclick="openWatchModal('${m.id}')">▶ Watch</button>`;
+  }
+
+  return `<div class="mc" id="mc-${m.id}">
+    <div class="mc-top">
+      <div>
+        <div class="mc-topic">${m.topic}</div>
+        <div class="mc-badges" style="margin-top:6px">
+          ${m.status === 'live' ? `<span class="badge live"><span class="live-dot"></span>LIVE</span>` : ''}
+          ${m.status === 'open' ? `<span class="badge open">OPEN SLOT</span>` : ''}
+          ${m.status === 'voting_ended' ? `<span class="badge voting">VOTING ENDED</span>` : ''}
+          ${m.status === 'completed' ? `<span class="badge completed">COMPLETED</span>` : ''}
+        </div>
+      </div>
+      <div class="mc-prize-wrap">
+        <div class="mc-prize">₦${(m.prize||0).toLocaleString()}</div>
+        <div class="mc-entry">Entry: ₦${(m.entry_fee||0).toLocaleString()}</div>
+      </div>
+    </div>
+    ${winnerBanner}
+    ${countdown}
+    <div class="matchup">
+      <div class="mside">
+        <div class="mav a ${m.winner_id === m.player_a_id ? 'winner' : ''}">${(m.player_a_name||'?')[0].toUpperCase()}</div>
+        <div class="mname">${m.player_a_name || '?'}</div>
+        ${m.status !== 'open' ? `<div class="mpct">${pA}%</div><div class="mvotes">${(m.votes_a||0).toLocaleString()} votes</div>` : ''}
+        ${m.player_a_video ? '<div style="font-family:var(--fc);font-size:9px;color:var(--green);letter-spacing:1px">✓ Edit uploaded</div>' : ''}
+      </div>
+      <div><div class="vs-circle">VS</div></div>
+      <div class="mside">
+        ${m.player_b_name
+          ? `<div class="mav b ${m.winner_id === m.player_b_id ? 'winner' : ''}">${m.player_b_name[0].toUpperCase()}</div>
+             <div class="mname">${m.player_b_name}</div>
+             ${m.status !== 'open' ? `<div class="mpct b">${pB}%</div><div class="mvotes">${(m.votes_b||0).toLocaleString()} votes</div>` : ''}
+             ${m.player_b_video ? '<div style="font-family:var(--fc);font-size:9px;color:var(--green);letter-spacing:1px">✓ Edit uploaded</div>' : ''}`
+          : `<div class="mav empty">?</div><div class="mname" style="color:var(--muted)">Open Slot</div><div class="mvotes">Waiting for challenger</div>`
+        }
+      </div>
+    </div>
+    ${m.status !== 'open' ? `<div class="vote-bar"><div class="vba" style="width:${pA}%"></div><div class="vbb"></div></div>` : ''}
+
+    ${m.status !== 'open' ? `
+    <div style="margin-top:14px;border-top:1px solid var(--rim);padding-top:12px;">
+      <div style="font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">▶ EDITS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        ${m.player_a_video ? `
+        <div style="position:relative;border-radius:8px;overflow:hidden;background:var(--void2);border:1px solid var(--rim);cursor:pointer;" onclick="expandVideo('${m.player_a_video}','${m.player_a_name}')">
+          <video src="${m.player_a_video}" style="width:100%;height:100px;object-fit:cover;display:block;" preload="metadata"></video>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);">
+            <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,245,255,.85);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--void);">▶</div>
+          </div>
+          <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(5,8,16,.92));padding:5px 8px;">
+            <div style="font-family:var(--fh);font-size:10px;color:var(--neon);">${m.player_a_name}</div>
+          </div>
+          <div style="position:absolute;top:5px;left:5px;background:rgba(0,245,255,.15);border:1px solid rgba(0,245,255,.3);border-radius:3px;padding:2px 7px;font-family:var(--fc);font-size:7px;font-weight:700;letter-spacing:1px;color:var(--neon);">EDIT A</div>
+        </div>` : `
+        <div style="border-radius:8px;background:var(--void2);border:1px dashed var(--rim2);height:100px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;">
+          <div style="font-size:22px">🎬</div>
+          <div style="font-family:var(--fh);font-size:10px;color:var(--neon);">${m.player_a_name}</div>
+          <div style="font-family:var(--fc);font-size:8px;letter-spacing:1px;color:var(--muted);">Uploading soon...</div>
+        </div>`}
+        ${m.player_b_name ? (m.player_b_video ? `
+        <div style="position:relative;border-radius:8px;overflow:hidden;background:var(--void2);border:1px solid var(--rim);cursor:pointer;" onclick="expandVideo('${m.player_b_video}','${m.player_b_name}')">
+          <video src="${m.player_b_video}" style="width:100%;height:100px;object-fit:cover;display:block;" preload="metadata"></video>
+          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);">
+            <div style="width:32px;height:32px;border-radius:50%;background:rgba(255,184,0,.85);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--void);">▶</div>
+          </div>
+          <div style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(5,8,16,.92));padding:5px 8px;">
+            <div style="font-family:var(--fh);font-size:10px;color:var(--amber);">${m.player_b_name}</div>
+          </div>
+          <div style="position:absolute;top:5px;left:5px;background:rgba(255,184,0,.15);border:1px solid rgba(255,184,0,.3);border-radius:3px;padding:2px 7px;font-family:var(--fc);font-size:7px;font-weight:700;letter-spacing:1px;color:var(--amber);">EDIT B</div>
+        </div>` : `
+        <div style="border-radius:8px;background:var(--void2);border:1px dashed var(--rim2);height:100px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;">
+          <div style="font-size:22px">🎬</div>
+          <div style="font-family:var(--fh);font-size:10px;color:var(--amber);">${m.player_b_name}</div>
+          <div style="font-family:var(--fc);font-size:8px;letter-spacing:1px;color:var(--muted);">Uploading soon...</div>
+        </div>`) : `
+        <div style="border-radius:8px;background:var(--void2);border:1px dashed var(--rim2);height:100px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;">
+          <div style="font-size:22px">❓</div>
+          <div style="font-family:var(--fc);font-size:8px;letter-spacing:1px;color:var(--muted);">Waiting for opponent</div>
+        </div>`}
+      </div>
+      ${(m.player_a_video || m.player_b_video) ? `<div style="font-family:var(--fc);font-size:8px;letter-spacing:.8px;color:var(--muted);margin-top:5px;text-align:center;">Tap to watch full screen</div>` : ''}
+    </div>` : ''}
+
+    <div class="mc-actions" style="margin-top:12px">${actions}</div>
+    <!-- SHARE ROW -->
+    <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--rim);">
+      <div style="font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;">Share Match</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button onclick="shareMatch('${m.id}','${m.topic}','whatsapp')" style="flex:1;min-width:60px;padding:6px 4px;border-radius:5px;border:1px solid rgba(37,211,102,.3);background:rgba(37,211,102,.08);color:#25D366;font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='rgba(37,211,102,.2)'" onmouseout="this.style.background='rgba(37,211,102,.08)'">💬 WhatsApp</button>
+        <button onclick="shareMatch('${m.id}','${m.topic}','twitter')" style="flex:1;min-width:60px;padding:6px 4px;border-radius:5px;border:1px solid rgba(29,161,242,.3);background:rgba(29,161,242,.08);color:#1DA1F2;font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='rgba(29,161,242,.2)'" onmouseout="this.style.background='rgba(29,161,242,.08)'">𝕏 Twitter</button>
+        <button onclick="shareMatch('${m.id}','${m.topic}','facebook')" style="flex:1;min-width:60px;padding:6px 4px;border-radius:5px;border:1px solid rgba(24,119,242,.3);background:rgba(24,119,242,.08);color:#1877F2;font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='rgba(24,119,242,.2)'" onmouseout="this.style.background='rgba(24,119,242,.08)'">👍 Facebook</button>
+        <button onclick="shareMatch('${m.id}','${m.topic}','tiktok')" style="flex:1;min-width:60px;padding:6px 4px;border-radius:5px;border:1px solid rgba(255,0,80,.3);background:rgba(255,0,80,.08);color:#ff0050;font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;" onmouseover="this.style.background='rgba(255,0,80,.2)'" onmouseout="this.style.background='rgba(255,0,80,.08)'">🎵 TikTok</button>
+        <button onclick="shareMatch('${m.id}','${m.topic}','copy')" style="flex:1;min-width:60px;padding:6px 4px;border-radius:5px;border:1px solid var(--rim2);background:transparent;color:var(--muted);font-family:var(--fc);font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all .2s;" onmouseover="this.style.borderColor='var(--neon)';this.style.color='var(--neon)'" onmouseout="this.style.borderColor='var(--rim2)';this.style.color='var(--muted)'">🔗 Copy Link</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══ EXPAND VIDEO FULLSCREEN ══
+function expandVideo(url, name) {
+  let modal = document.getElementById('videoExpandModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'videoExpandModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(5,8,16,.96);z-index:4000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;';
+    modal.innerHTML = `
+      <div style="width:100%;max-width:700px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="font-family:var(--fh);font-size:18px;color:var(--white);" id="expandVideoName">—</div>
+          <button onclick="document.getElementById('expandVideoEl').pause();document.getElementById('videoExpandModal').style.display='none';"
+            style="background:transparent;border:1px solid var(--rim2);color:var(--muted);width:32px;height:32px;border-radius:5px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;">✕</button>
+        </div>
+        <video id="expandVideoEl" controls style="width:100%;border-radius:10px;background:#000;max-height:70vh;" autoplay></video>
+        <div style="font-family:var(--fc);font-size:10px;letter-spacing:1px;color:var(--muted);margin-top:8px;text-align:center;">Tap outside to close</div>
+      </div>`;
+    modal.addEventListener('click', function(e) {
+      if (e.target === modal) { document.getElementById('expandVideoEl').pause(); modal.style.display = 'none'; }
+    });
+    document.body.appendChild(modal);
+  }
+  document.getElementById('expandVideoName').textContent = name + "'s Edit";
+  document.getElementById('expandVideoEl').src = url;
+  modal.style.display = 'flex';
+}
+
+// ══ FILTER ══
+function filterMatches(filter, btn) {
+  if (btn) { document.querySelectorAll('.tab-strip .tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  const filtered = filter === 'all' ? allMatches : allMatches.filter(m => {
+    if (filter === 'open') return m.status === 'open';
+    if (filter === 'live') return m.status === 'live' || m.status === 'voting_ended';
+    if (filter === 'completed') return m.status === 'completed';
+    return true;
+  });
+  renderMatches(filtered);
+}
+
+// ══ SHARE MATCH ══
+function shareMatch(matchId, topic, platform) {
+  const url = window.location.href.split('?')[0] + '?match=' + matchId;
+  const text = `⚔️ Come vote for me on EditsMatch NG! Topic: ${topic}. Watch both edits and vote for the best one! 🔥`;
+  const urls = {
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`,
+    twitter:  `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}&quote=${encodeURIComponent(text)}`,
+    tiktok:   `https://www.tiktok.com/`,
+  };
+  if (platform === 'copy') {
+    navigator.clipboard.writeText(text + ' ' + url).then(() => {
+      toast('✅ Link copied to clipboard!', 'ok');
+    }).catch(() => {
+      const ta = document.createElement('textarea');
+      ta.value = text + ' ' + url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast('✅ Link copied!', 'ok');
+    });
+  } else if (platform === 'tiktok') {
+    navigator.clipboard.writeText(text + ' ' + url).catch(() => {});
+    toast('Link copied — paste it in your TikTok bio or caption!', 'ok');
+    setTimeout(() => window.open('https://www.tiktok.com/', '_blank'), 800);
+  } else {
+    window.open(urls[platform], '_blank');
+  }
+}
+
+// ══ INIT ══
+async function init() {
+  // Check auth state
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    await loadProfile();
+    updateNavUser();
+  }
+  // Load matches
+  await loadMatches();
+  // Check for winners every 2 minutes
+  checkAndDeclareWinners();
+  setInterval(checkAndDeclareWinners, 120000);
+  // Refresh matches every 30 seconds
+  setInterval(loadMatches, 30000);
+
+  // Listen for auth changes
+  sb.auth.onAuthStateChange((event, session) => {
+    if (session) { currentUser = session.user; loadProfile().then(updateNavUser); }
+    else { currentUser = null; currentProfile = null; updateNavUser(); }
+  });
+
+  // Real-time match updates
+  sb.channel('matches').on('postgres_changes', { event: '*', schema: 'public', table: 'matches' }, () => {
+    loadMatches();
+  }).subscribe();
+}
+
+init();
+</script>
+</body>
+</html>
